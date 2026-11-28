@@ -2,7 +2,18 @@ import { Platform, NativeModules, PermissionsAndroid } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getSelectedBankId, getBankById, isSenderFromBank, INDIAN_BANKS, type IndianBank } from './indianBanks';
 
-const SmsAndroid = Platform.OS === 'android' ? NativeModules?.SmsAndroid : null;
+let SmsAndroid: any = null;
+if (Platform.OS === 'android') {
+  try {
+    const mod = require('react-native-get-sms-android');
+    SmsAndroid = mod?.default ?? mod;
+  } catch {
+    SmsAndroid = null;
+  }
+  if (typeof SmsAndroid?.list !== 'function') {
+    SmsAndroid = NativeModules?.Sms ?? NativeModules?.SmsAndroid ?? null;
+  }
+}
 
 const PROCESSED_SMS_KEY = 'sms_auto_tracker_processed';
 
@@ -25,7 +36,7 @@ export interface FilteredSms {
 
 /** Check if SMS reading is available (Android only, native module present) */
 export function isSmsAvailable(): boolean {
-  return Platform.OS === 'android' && !!SmsAndroid;
+  return Platform.OS === 'android' && typeof SmsAndroid?.list === 'function';
 }
 
 /** Request SMS permissions on Android */
